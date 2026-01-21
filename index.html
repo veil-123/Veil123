@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover"/>
+
+<title>Veil | SET 2K26</title>
+<meta name="description" content="AN WEBSITE...">
+<meta name="keywords" content="veil123, veil123.com,obsidian@2k26 ">
+<meta name="author" content="Veil Admin">
+
+<meta property="og:title" content="Veil | SET 2K26">
+<meta property="og:description" content="Entry into the secure chamber.">
+<meta property="og:image" content="https://res.cloudinary.com/dy4l1zcje/image/upload/v1/logo.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ff4fd8">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<style>
+:root { --bg: #0b0b0f; --panel: rgba(19, 19, 26, 0.95); --accent: #ff4fd8; --text: #fff; --border: rgba(255, 255, 255, 0.1); --glow: rgba(255, 79, 216, 0.4); }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; height: 100dvh; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; position: fixed; width: 100%; }
+.hidden { display: none !important; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.loader { border: 2px solid rgba(255,255,255,0.2); border-top: 2px solid white; border-radius: 50%; width: 14px; height: 14px; animation: spin 0.8s linear infinite; display: inline-block; vertical-align: middle; }
+.static-glow { background: var(--panel); border: 2px solid var(--accent); padding: 35px; border-radius: 35px; text-align: center; backdrop-filter: blur(25px); box-shadow: 0 0 30px var(--glow); width: 80%; max-width: 320px; animation: authPulse 4s infinite alternate; }
+.kinetic-box { position: relative; background: var(--panel); padding: 35px; border-radius: 35px; text-align: center; backdrop-filter: blur(25px); width: 80%; max-width: 320px; z-index: 1; overflow: hidden; }
+.kinetic-box::before { content: ""; position: absolute; z-index: -1; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(transparent, transparent, transparent, var(--accent)); animation: rotateGlow 4s linear infinite; }
+.kinetic-box::after { content: ""; position: absolute; inset: 2px; background: var(--panel); border-radius: 33px; z-index: -1; }
+@keyframes rotateGlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes authPulse { from { box-shadow: 0 0 20px var(--glow); } to { box-shadow: 0 0 50px var(--glow); } }
+#modalOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 3000; backdrop-filter: blur(8px); }
+#veilLock, #login, #dashboard, #sanctumGate { background: radial-gradient(circle at center, #161625 0%, #0b0b0f 100%); display: flex; align-items: center; justify-content: center; height: 100dvh; position: absolute; width: 100%; top:0; z-index: 100; }
+input, button { width: 100%; padding: 14px; margin: 8px 0; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: white; outline: none; box-sizing: border-box; -webkit-user-select: text; user-select: text; }
+button { background: var(--accent); color: #000; font-weight: bold; border: none; cursor: pointer; text-transform: uppercase; display: flex; align-items: center; justify-content: center; }
+#chat { height: 100dvh; width: 100%; position: absolute; top: 0; background: var(--bg); display: flex; flex-direction: column; z-index: 50; }
+#messages { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; scroll-behavior: smooth; }
+
+.msg { background: #1b1b24; padding: 12px 16px; border-radius: 18px; border-bottom-left-radius: 4px; max-width: 85%; width: fit-content; border-left: 3px solid var(--accent); position: relative; display: flex; flex-direction: column; transition: transform 0.2s; }
+.msg-header { color: var(--accent); font-weight: bold; text-transform: uppercase; font-size: 11px; margin-bottom: 4px; }
+.msg-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; width: 100%; min-height: 20px; }
+.msg-time { font-size: 9px; opacity: 0.5; font-weight: normal; margin-left: auto; }
+
+.react-zone { display: flex; align-items: center; gap: 5px; }
+.react-mini-btn { cursor: pointer; font-size: 14px; background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 10px; display: flex; align-items: center; gap: 4px; border: 1px solid var(--accent); }
+.react-bar-popup { display: flex; gap: 8px; background: #252530; padding: 10px; border-radius: 20px; border: 1px solid var(--border); position: absolute; bottom: 35px; left: 0px; z-index: 1000; box-shadow: 0 5px 20px rgba(0,0,0,0.8); }
+.add-react { cursor: pointer; color: var(--accent); font-size: 18px; opacity: 0.8; }
+
+#atBtn { position: relative; cursor: pointer; font-size: 24px; color: gray; transition: color 0.3s; padding: 5px; }
+.at-badge { position: absolute; top: -2px; right: -5px; background: var(--accent); color: #000; font-size: 10px; font-weight: bold; padding: 1px 5px; border-radius: 10px; min-width: 10px; text-align: center; }
+
+.reply-quote { background: rgba(255, 255, 255, 0.05); border-left: 3px solid var(--accent); padding: 6px 10px; border-radius: 8px; font-size: 12px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-width: 140px; overflow: hidden; }
+.reply-quote-content { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.reply-quote-user { color: var(--accent); font-weight: bold; font-size: 11px; margin-bottom: 2px; }
+.reply-quote-msg { opacity: 0.7; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.reply-thumb { width: 42px; height: 42px; border-radius: 4px; object-fit: cover; margin-left: 10px; flex-shrink: 0; background: #000; border: 1px solid var(--border); }
+
+img.downloadable { width: 100%; display: block; border-radius: 10px; pointer-events: auto !important; -webkit-touch-callout: default !important; cursor: pointer; max-height: 300px; object-fit: cover; }
+.video-wrapper { position: relative; width: 100%; border-radius: 10px; overflow: hidden; max-height: 300px; }
+video { width: 100%; display: block; pointer-events: auto; z-index: 1; max-height: 300px; }
+
+#lightbox { position: fixed; inset: 0; background: #000; z-index: 5000; display: flex; align-items: center; justify-content: center; }
+#inputArea { background: var(--bg); border-top: 1px solid var(--border); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body oncontextmenu="return false">
+
+<div id="lightbox" class="hidden">
+    <div onclick="closeLightbox()" style="position:fixed; top:40px; left:20px; font-size:30px; z-index:5001; background:rgba(0,0,0,0.5); width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid var(--border);">←</div>
+    <div id="lightbox-content" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;"></div>
+</div>
+
+<div id="galleryView" class="hidden" style="position:fixed; inset:0; background:#0b0b0f; z-index:2500; overflow-y:auto;">
+    <div style="position:fixed; top:0; width:100%; background:#0b0b0f; padding:20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); box-sizing:border-box; z-index:100;">
+        <b style="color:var(--accent)">MEDIA VAULT</b>
+        <div onclick="closeGallery()" style="cursor:pointer; font-size:30px;">×</div>
+    </div>
+    <div id="galleryGrid" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:15px; padding:80px 20px 20px;"></div>
+</div>
+
+<div id="modalOverlay" class="hidden">
+    <div class="static-glow" style="max-width:280px;">
+        <h3 id="modalMsg">Confirm</h3>
+        <div id="nukeOptions" class="hidden">
+            <button onclick="nukeRoom('messages')">SET 2K26</button>
+            <button onclick="nukeRoom('whispers')">Whisper Chamber</button>
+            <button onclick="nukeRoom('inner_sanctum')">Inner Sanctum</button>
+        </div>
+        <button id="modalConfirm" class="hidden" style="background:#ff4f4f; color:white">CONFIRM</button>
+        <button onclick="closeModal()" style="background:transparent; color:white; border:1px solid var(--border);">CANCEL</button>
+    </div>
+</div>
+
+<div id="veilLock">
+  <div class="static-glow">
+      <h1 style="letter-spacing:15px; color:var(--accent)">VEIL</h1>
+      <input id="veilPass" type="password" placeholder="VEIL PASSWORD" style="text-align:center">
+      <button onclick="unlock(this)">ENTER</button>
+  </div>
+</div>
+
+<div id="login" class="hidden">
+  <div class="static-glow">
+    <h2 id="authMode" style="color:var(--accent)">Log In</h2>
+    <input id="userName" placeholder="USERNAME">
+    <input id="userPass" type="password" placeholder="LOG IN PASSWORD">
+    <button onclick="handleAuth(this)" id="authBtn">Login</button>
+    <p id="toggleAuth" onclick="toggleAuthMode()" style="font-size:11px; opacity:0.6; cursor:pointer;">No account? Sign up</p>
+  </div>
+</div>
+
+<div id="sanctumGate" class="hidden">
+  <div class="static-glow">
+    <h3 style="color:#ff3b3b">INNER SANCTUM GATE</h3>
+    <input id="sanPass" type="password" placeholder="Sanctum Key">
+    <button onclick="checkSanctum(this)" style="background:#ff3b3b; color:white">Enter</button>
+    <button onclick="document.getElementById('sanctumGate').classList.add('hidden')" style="background:transparent; border:none; font-size:11px">Cancel</button>
+  </div>
+</div>
+
+<div id="dashboard" class="hidden">
+  <div class="kinetic-box">
+    <h2 id="dName" onclick="cycleTheme()" style="color:var(--accent); cursor:pointer; text-transform: none;">USER</h2>
+    <p style="font-size: 10px; opacity: 0.5; margin-bottom:15px;">TAP NAME TO CYCLE THEMES</p>
+    <button onclick="goChat('messages')">Enter SET 2K26</button>
+    <button onclick="goChat('whispers')" style="background:transparent; border:1px solid var(--accent); color:var(--accent); margin-top:10px">🔒 Whisper Chamber</button>
+    <div id="adminArea" class="hidden">
+        <button id="sanctumBtn" onclick="primeSanctum()" style="background:#ff4f4f; color:white; margin-top:10px;">👁️ Inner Sanctum</button>
+        <button onclick="handleNukeClick()" style="background:transparent; border:1px solid #ff4f4f; color:#ff4f4f; font-size:11px; margin-top:8px">NUKE SECTOR</button>
+    </div>
+    <button onclick="location.reload()" style="background:transparent; color:gray; margin-top:20px; border:none;">LOG OUT</button>
+  </div>
+</div>
+
+<div id="chat" class="hidden">
+  <div style="padding: 15px 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background: var(--bg);">
+      <div style="display:flex; gap:15px; align-items:center;"><div onclick="goBack()" style="cursor:pointer; font-size:24px">🏠</div><b id="chatTitle" style="color:var(--accent)">SET 2K26</b></div>
+      <div onclick="openGallery()" style="cursor:pointer; font-size:24px; color:var(--accent)">🖼️</div>
+  </div>
+  <div id="messages"></div>
+  <div id="autocomplete" class="hidden" style="background:var(--panel); border-top:1px solid var(--border);"></div>
+  <div id="inputArea">
+    <div id="replyBar" class="hidden" style="padding:10px; background:rgba(255,255,255,0.05); border-left:4px solid var(--accent); display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%; overflow:hidden;">
+            <div style="font-size:11px; flex:1; overflow:hidden; margin-right:10px;">
+                <b id="replyToName" style="color:var(--accent)"></b>
+                <div id="replyContent" style="opacity:0.6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+            </div>
+            <div id="replyMediaPreview"></div>
+        </div>
+    </div>
+    <div style="display:flex; gap:12px; padding:15px; align-items:center;">
+      <label for="file" id="fileLabel" style="cursor:pointer; font-size:26px; color:var(--accent)">📎</label>
+      <input id="file" type="file" accept="image/*,video/*" style="display:none" onchange="uploadMedia(this)">
+      <input id="text" placeholder="" autocomplete="off" oninput="handleAt(this)" style="flex:1; margin:0;">
+      <div id="atBtn" onclick="jumpToMention()">@<span id="atCount" class="at-badge hidden">0</span></div>
+      <button id="sendBtn" onclick="sendMsg(this)" style="width:50px; border-radius:50%; height:50px; flex-shrink:0;">➤</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = { apiKey: "AIzaSyBlxMde2xAqNH_bymy4ri_j0n3olwo6R08", authDomain: "veil-f858b.firebaseapp.com", projectId: "veil-f858b", storageBucket: "veil-f858b.firebasestorage.app", messagingSenderId: "454679639790", appId: "1:454679639790:web:21c00eb2e6500fadffe5ff" };
+const app = initializeApp(firebaseConfig); const db = getFirestore(app);
+
+const CLOUD_NAME = "dy4l1zcje"; 
+const UPLOAD_PRESET = "VEIL_VAULT"; 
+
+const SYS_PASS = "obsidian@26", ADMIN_MASTER = "spin123@2k26", S_C = "inner@circle123", REACTIONS = ["😂", "👀", "💀", "🤦", "🙆"];
+let user = { name: "", admin: false }, replyToText = null, replyToID = null, replyToAuthor = null, replyToImg = null, currentRoom = "messages", unsub = null, allUsers = [], themeIdx = 0;
+let mentionQueue = []; let viewedMentions = new Set();
+let tapCount = 0, tapTimer = null, sanctumArmed = false;
+
+// Tracker for which room is currently uploading
+let uploadStates = { messages: false, whispers: false, inner_sanctum: false };
+
+const load = (btn, text = "") => { if(!btn) return; btn.disabled = true; btn.innerHTML = `<span class="loader"></span> ${text}`; };
+const done = (btn, text) => { if(!btn) return; btn.disabled = false; btn.innerHTML = text; };
+
+window.primeSanctum = () => { tapCount++; clearTimeout(tapTimer); if(tapCount === 3) { sanctumArmed = true; tapCount = 0; } else { tapTimer = setTimeout(() => { tapCount = 0; }, 800); } };
+window.handleNukeClick = () => { if(sanctumArmed) { sanctumArmed = false; openSanctumGate(); } else { openNukeMenu(); } };
+window.unlock = (btn) => { load(btn, 'INIT'); if(document.getElementById('veilPass').value === SYS_PASS) { document.getElementById('veilLock').classList.add('hidden'); document.getElementById('login').classList.remove('hidden'); } else { alert('Locked'); done(btn, 'ENTER'); } };
+
+window.handleAuth = async (btn) => {
+    load(btn, 'SYNC'); const rawName = document.getElementById('userName').value.trim(); const nameKey = rawName.toLowerCase(); const pass = document.getElementById('userPass').value;
+    
+    if (!/^[a-z0-9]+$/i.test(rawName)) {
+        alert("Names must be letters/numbers only (no emojis).");
+        done(btn, document.getElementById('authMode').innerText === "Create Account" ? 'Sign Up' : 'Login');
+        return;
+    }
+
+    const uRef = doc(db, "users", nameKey); const snap = await getDoc(uRef);
+    if (document.getElementById('authMode').innerText === "Create Account") {
+        if(snap.exists()) { alert("Taken"); done(btn, 'Sign Up'); return; }
+        await setDoc(uRef, { name: rawName, pass: CryptoJS.SHA256(pass).toString(), isAdmin: (pass === ADMIN_MASTER) });
+        alert("Authorized."); toggleAuthMode(); done(btn, 'Login'); return;
+    }
+    if (snap.exists() && (pass === ADMIN_MASTER || snap.data().pass === CryptoJS.SHA256(pass).toString())) {
+        user = { name: snap.data().name, admin: (pass === ADMIN_MASTER) || snap.data().isAdmin };
+        document.getElementById('login').classList.add('hidden'); document.getElementById('dashboard').classList.remove('hidden');
+        document.getElementById('dName').innerText = user.name; if(user.admin) document.getElementById('adminArea').classList.remove('hidden');
+        const uSnap = await getDocs(collection(db, "users")); allUsers = uSnap.docs.map(d => d.data().name);
+    } else { alert("Denied"); done(btn, 'Login'); }
+};
+
+window.sendMsg = async (btn) => {
+    const t = document.getElementById('text'); if(!t.value) return;
+    load(btn, ""); await transmit(t.value, null, false);
+    t.value = ""; done(btn, "➤");
+};
+
+window.openLightbox = (url, isVid) => {
+    const lb = document.getElementById('lightbox');
+    const content = document.getElementById('lightbox-content');
+    content.innerHTML = isVid ? `<video src="${url}" controls autoplay style="width:100%; max-height:100vh;"></video>` : `<img src="${url}" style="width:100%; max-height:100vh; object-fit:contain;">`;
+    lb.classList.remove('hidden');
+};
+
+window.closeLightbox = () => {
+    document.getElementById('lightbox').classList.add('hidden');
+    document.getElementById('lightbox-content').innerHTML = "";
+};
+
+async function transmit(content, url = null, isVid = false) {
+    let msgID = `msg-${Date.now()}`;
+    let b = url ? (isVid ? `<div class="video-wrapper"><video src="${url}" playsinline controls></video></div>` : `<img src="${url}" class="downloadable" onclick="openLightbox('${url}', false)">`) : content;
+    await addDoc(collection(db, currentRoom), { id: msgID, name: user.name, text: CryptoJS.AES.encrypt(b, SYS_PASS).toString(), time: serverTimestamp(), rMap: {}, replyText: replyToText, replyID: replyToID, replyAuthor: replyToAuthor, replyImg: replyToImg });
+    cancelReply();
+}
+
+window.uploadMedia = async (el) => {
+    const file = el.files[0]; if(!file) return;
+    const btn = document.getElementById('sendBtn');
+    const uploadRoom = currentRoom;
+    
+    uploadStates[uploadRoom] = true;
+    load(btn, ""); 
+    
+    const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", UPLOAD_PRESET);
+    try {
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/upload`, { method: "POST", body: formData });
+        const data = await res.json();
+        if(data.secure_url) { await transmit(null, data.secure_url, file.type.includes('video')); }
+    } catch(e) { alert("Uplink Error"); }
+    
+    uploadStates[uploadRoom] = false;
+    if(currentRoom === uploadRoom) done(btn, "➤");
+    el.value = "";
+};
+
+function listen() {
+    if(unsub) unsub();
+    const container = document.getElementById('messages');
+    unsub = onSnapshot(query(collection(db, currentRoom), orderBy("time")), (snap) => {
+        const isBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+        container.innerHTML = "";
+        snap.forEach(d => {
+            const m = d.data(); let cleanText = "";
+            try { cleanText = CryptoJS.AES.decrypt(m.text, SYS_PASS).toString(CryptoJS.enc.Utf8); } catch(e) { cleanText = "[Decryption Error]"; }
+            
+            let timeStr = "";
+            if (m.time) {
+                timeStr = m.time.toDate().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
+            }
+
+            let head = currentRoom === "whispers" ? "ANONYMOUS" : (m.name === user.name ? "Me" : m.name);
+            const msgDiv = document.createElement('div'); msgDiv.className = 'msg'; msgDiv.id = m.id;
+            let userReaction = null;
+            Object.entries(m.rMap||{}).forEach(([emoji, users]) => { if(users.includes(user.name)) userReaction = emoji; });
+
+            let reactionControl = userReaction ? `<div class="react-zone" onclick="addReact('${d.id}', '${userReaction}')"><div class="react-mini-btn">${userReaction} ${m.rMap[userReaction].length}</div></div>` : `<span class="add-react" onclick="toggleReactBar('${d.id}')">⊕</span>`;
+
+            let replyMediaHtml = "";
+            if (m.replyImg) {
+                replyMediaHtml = m.replyText === "Video" ? `<video src="${m.replyImg}" class="reply-thumb" muted playsinline></video>` : `<img src="${m.replyImg}" class="reply-thumb">`;
+            }
+
+            let displayReplyAuthor = (currentRoom === "whispers") ? "ANONYMOUS" : (m.replyAuthor === user.name ? "You" : m.replyAuthor);
+
+            let replyHtml = m.replyID ? `
+            <div class="reply-quote" onclick="scrollToMsg('${m.replyID}')">
+                <div class="reply-quote-content">
+                    <span class="reply-quote-user">${displayReplyAuthor}</span>
+                    <span class="reply-quote-msg">${m.replyText}</span>
+                </div>
+                ${replyMediaHtml}
+            </div>` : "";
+
+            msgDiv.innerHTML = `
+                <div class="msg-header">${head}</div>
+                ${replyHtml}
+                <div class="msg-body">${cleanText.replace(`@${user.name}`, `<span style="color:var(--accent); font-weight:bold;">@${user.name}</span>`)}</div>
+                <div class="msg-footer">
+                    <div id="react-container-${d.id}">${reactionControl}</div>
+                    <span class="msg-time">${timeStr}</span>
+                </div>
+                <div id="bar-${d.id}" class="react-bar-popup hidden">${REACTIONS.map(r => `<div class="react-btn" onclick="addReact('${d.id}','${r}')">${r}</div>`).join('')}</div>
+            `;
+
+            let startX = 0;
+            msgDiv.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, {passive: true});
+            msgDiv.addEventListener('touchend', (e) => {
+                if (startX === 0) return;
+                const diff = e.changedTouches[0].clientX - startX;
+                startX = 0;
+                if(diff > 70) { 
+                    const isImg = cleanText.includes('<img');
+                    const isVid = cleanText.includes('<video');
+                    const mediaSrc = (isImg || isVid) ? cleanText.match(/src="([^"]+)"/)[1] : null;
+                    if(isImg) replyToText = "Photo"; else if(isVid) replyToText = "Video"; else replyToText = cleanText.replace(/<[^>]*>/g, '').substring(0,40); 
+                    replyToID = m.id; replyToAuthor = m.name; replyToImg = mediaSrc;
+                    document.getElementById('replyToName').innerText = (currentRoom === "whispers") ? "ANONYMOUS" : ((m.name === user.name) ? "You" : m.name);
+                    document.getElementById('replyContent').innerText = replyToText;
+                    document.getElementById('replyMediaPreview').innerHTML = isVid ? `<video src="${mediaSrc}" style="width:35px; height:35px; border-radius:4px; object-fit:cover;" muted playsinline></video>` : (isImg ? `<img src="${mediaSrc}" style="width:35px; height:35px; border-radius:4px; object-fit:cover;">` : "");
+                    document.getElementById('replyBar').classList.remove('hidden'); 
+                } else if(diff < -70 && (m.name === user.name || user.admin)) {
+                    showConfirm("Delete?", () => deleteDoc(doc(db, currentRoom, d.id)));
+                }
+            }, {passive: true});
+            container.appendChild(msgDiv);
+        });
+        if(isBottom) container.scrollTop = container.scrollHeight;
+    });
+}
+
+window.scrollToMsg = (id) => { const el = document.getElementById(id); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+window.jumpToMention = () => { if(mentionQueue.length > 0) { const id = mentionQueue[0]; scrollToMsg(id); viewedMentions.add(id); mentionQueue.shift(); updateAtUI(); } else { toggleAtManual(); } };
+function updateAtUI() { const btn = document.getElementById('atBtn'); const badge = document.getElementById('atCount'); if(mentionQueue.length > 0) { btn.style.color = "var(--accent)"; badge.innerText = mentionQueue.length; badge.classList.remove('hidden'); } else { btn.style.color = "gray"; badge.classList.add('hidden'); } }
+window.toggleReactBar = (id) => document.getElementById(`bar-${id}`).classList.toggle('hidden');
+
+window.addReact = async (id, emoji) => {
+    const docRef = doc(db, currentRoom, id); const snap = await getDoc(docRef); let rMap = snap.data().rMap || {};
+    let alreadyHas = rMap[emoji]?.includes(user.name);
+    Object.keys(rMap).forEach(k => { rMap[k] = rMap[k].filter(u => u !== user.name); });
+    if (!alreadyHas) { if (!rMap[emoji]) rMap[emoji] = []; rMap[emoji].push(user.name); }
+    await updateDoc(docRef, { rMap }); document.getElementById(`bar-${id}`).classList.add('hidden');
+};
+
+window.openSanctumGate = () => document.getElementById('sanctumGate').classList.remove('hidden');
+window.checkSanctum = (btn) => { load(btn, 'KEY'); if(document.getElementById('sanPass').value === S_C) { document.getElementById('sanctumGate').classList.add('hidden'); document.getElementById('sanPass').value = ""; setTimeout(() => goChat('inner_sanctum'), 300); done(btn, 'Enter'); } else { alert("Denied"); done(btn, 'Enter'); } };
+
+window.openGallery = async () => {
+    const snap = await getDocs(collection(db, currentRoom)); const grid = document.getElementById('galleryGrid'); grid.innerHTML = "";
+    snap.forEach(d => {
+        const txt = CryptoJS.AES.decrypt(d.data().text, SYS_PASS).toString(CryptoJS.enc.Utf8);
+        const match = txt.match(/src="([^"]+)"/);
+        if(match) {
+            const isVid = txt.includes('<video');
+            const url = match[1];
+            grid.innerHTML += `<div onclick="openLightbox('${url}', ${isVid})" style="background:#16161f; border-radius:15px; overflow:hidden; border:1px solid var(--border); position:relative;">${isVid ? `<video src="${url}" style="width:100%;height:140px;object-fit:cover" muted playsinline></video>` : `<img src="${url}" style="width:100%;height:140px;object-fit:cover">`}</div>`;
+        }
+    });
+    document.getElementById('galleryView').classList.remove('hidden');
+};
+
+window.handleAt = (el) => { const lastAt = el.value.lastIndexOf('@'); if (lastAt !== -1) { const matches = allUsers.filter(u => u.toLowerCase().startsWith(el.value.substring(lastAt + 1).toLowerCase()) && u !== user.name); if (matches.length > 0) { document.getElementById('autocomplete').innerHTML = matches.map(m => `<div style="padding:15px; color:var(--accent); font-weight:bold;" onclick="fillAt('${m}')">@${m}</div>`).join(''); document.getElementById('autocomplete').classList.remove('hidden'); return; } } document.getElementById('autocomplete').classList.add('hidden'); };
+window.fillAt = (n) => { const el = document.getElementById('text'); el.value = el.value.substring(0, el.value.lastIndexOf('@')) + '@' + n + ' '; document.getElementById('autocomplete').classList.add('hidden'); el.focus(); };
+window.toggleAtManual = () => { document.getElementById('autocomplete').innerHTML = allUsers.map(m => `<div style="padding:15px; color:var(--accent); font-weight:bold;" onclick="fillAt('${m}')">@${m}</div>`).join(''); document.getElementById('autocomplete').classList.toggle('hidden'); };
+const TH = [{c:"#ff4fd8",g:"rgba(255,79,216,0.4)"},{c:"#00f2ff",g:"rgba(0,242,255,0.4)"},{c:"#70ff4f",g:"rgba(112,255,79,0.4)"},{c:"#ffae00",g:"rgba(255,174,0,0.4)"},{c:"#ff3b3b",g:"rgba(255,59,59,0.4)"},{c:"#ae00ff",g:"rgba(174,0,255,0.4)"},{c:"#ffffff",g:"rgba(255,255,255,0.2)"},{c:"#4facfe",g:"rgba(79,172,254,0.4)"},{c:"#f093fb",g:"rgba(240,147,251,0.4)"},{c:"#20e2af",g:"rgba(32,226,175,0.4)"},{c:"#f9d423",g:"rgba(249,212,35,0.4)"},{c:"#ff0844",g:"rgba(255,8,68,0.4)"},{c:"#b22222",g:"rgba(178,34,34,0.4)"},{c:"#00c6ff",g:"rgba(0,198,255,0.4)"},{c:"#795548",g:"rgba(121,85,72,0.4)"}];
+window.cycleTheme = () => { themeIdx = (themeIdx + 1) % TH.length; document.documentElement.style.setProperty('--accent', TH[themeIdx].c); document.documentElement.style.setProperty('--glow', TH[themeIdx].g); updateAtUI(); };
+window.openNukeMenu = () => { document.getElementById('modalMsg').innerText = "Sector to Wipe?"; document.getElementById('nukeOptions').classList.remove('hidden'); document.getElementById('modalOverlay').classList.remove('hidden'); };
+window.closeModal = () => { document.getElementById('modalOverlay').classList.add('hidden'); document.getElementById('nukeOptions').classList.add('hidden'); document.getElementById('modalConfirm').classList.add('hidden'); };
+window.showConfirm = (msg, onConfirm) => { document.getElementById('modalMsg').innerText = msg; document.getElementById('modalConfirm').classList.remove('hidden'); document.getElementById('modalOverlay').classList.remove('hidden'); document.getElementById('modalConfirm').onclick = () => { onConfirm(); closeModal(); }; };
+window.nukeRoom = (room) => showConfirm(`PURGE ${room.toUpperCase()}?`, async () => { const s = await getDocs(collection(db, room)); s.forEach(d => deleteDoc(doc(db, room, d.id))); });
+
+window.goChat = (r) => { 
+    sanctumArmed = false; currentRoom = r; 
+    document.getElementById('chatTitle').innerText = r === 'messages' ? 'SET 2K26' : r.replace('_',' ').toUpperCase(); 
+    document.getElementById('dashboard').classList.add('hidden'); 
+    document.getElementById('chat').classList.remove('hidden'); 
+    const btn = document.getElementById('sendBtn');
+    if(uploadStates[r]) load(btn, ""); else done(btn, "➤");
+    listen(); 
+};
+
+window.goBack = () => { if(unsub) unsub(); document.getElementById('chat').classList.add('hidden'); document.getElementById('dashboard').classList.remove('hidden'); document.getElementById('messages').innerHTML = ""; };
+window.cancelReply = () => { replyToText = null; replyToID = null; replyToAuthor = null; replyToImg = null; document.getElementById('replyBar').classList.add('hidden'); document.getElementById('replyMediaPreview').innerHTML = ""; };
+window.closeGallery = () => document.getElementById('galleryView').classList.add('hidden');
+window.toggleAuthMode = () => { const m = document.getElementById('authMode'); const p = document.getElementById('toggleAuth'); const btn = document.getElementById('authBtn'); if(m.innerText === "Log In") { m.innerText = "Create Account"; p.innerText = "Already have an account? Log in"; btn.innerText = "Sign Up"; } else { m.innerText = "Log In"; p.innerText = "No account? Sign up"; btn.innerText = "Login"; } };
+</script>
+</body>
+</html>
