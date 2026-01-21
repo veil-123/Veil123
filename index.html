@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover"/>
 
 <title>Veil | SET 2K26</title>
-<meta name="description" content="AN WEBSITE...">
-<meta name="keywords" content="veil123, veil123.com,obsidian@2k26 ">
+<meta name="description" content="Veil - A WEBSITE...">
+<meta name="keywords" content="veil123, veil123.com, obsidian vault">
 <meta name="author" content="Veil Admin">
 
 <meta property="og:title" content="Veil | SET 2K26">
@@ -60,6 +60,7 @@ video { width: 100%; display: block; pointer-events: auto; z-index: 1; max-heigh
 
 #lightbox { position: fixed; inset: 0; background: #000; z-index: 5000; display: flex; align-items: center; justify-content: center; }
 #inputArea { background: var(--bg); border-top: 1px solid var(--border); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+#replyBar { transition: transform 0.2s ease; }
 </style>
 </head>
 <body oncontextmenu="return false">
@@ -139,7 +140,7 @@ video { width: 100%; display: block; pointer-events: auto; z-index: 1; max-heigh
   <div id="messages"></div>
   <div id="autocomplete" class="hidden" style="background:var(--panel); border-top:1px solid var(--border);"></div>
   <div id="inputArea">
-    <div id="replyBar" class="hidden" style="padding:10px; background:rgba(255,255,255,0.05); border-left:4px solid var(--accent); display:flex; justify-content:space-between; align-items:center;">
+    <div id="replyBar" class="hidden" ondblclick="cancelReply()" style="padding:10px; background:rgba(255,255,255,0.05); border-left:4px solid var(--accent); display:flex; justify-content:space-between; align-items:center;">
         <div style="display:flex; align-items:center; justify-content:space-between; width:100%; overflow:hidden;">
             <div style="font-size:11px; flex:1; overflow:hidden; margin-right:10px;">
                 <b id="replyToName" style="color:var(--accent)"></b>
@@ -172,7 +173,6 @@ let user = { name: "", admin: false }, replyToText = null, replyToID = null, rep
 let mentionQueue = []; let viewedMentions = new Set();
 let tapCount = 0, tapTimer = null, sanctumArmed = false;
 
-// Tracker for which room is currently uploading
 let uploadStates = { messages: false, whispers: false, inner_sanctum: false };
 
 const load = (btn, text = "") => { if(!btn) return; btn.disabled = true; btn.innerHTML = `<span class="loader"></span> ${text}`; };
@@ -184,13 +184,7 @@ window.unlock = (btn) => { load(btn, 'INIT'); if(document.getElementById('veilPa
 
 window.handleAuth = async (btn) => {
     load(btn, 'SYNC'); const rawName = document.getElementById('userName').value.trim(); const nameKey = rawName.toLowerCase(); const pass = document.getElementById('userPass').value;
-    
-    if (!/^[a-z0-9]+$/i.test(rawName)) {
-        alert("Names must be letters/numbers only (no emojis).");
-        done(btn, document.getElementById('authMode').innerText === "Create Account" ? 'Sign Up' : 'Login');
-        return;
-    }
-
+    if (!/^[a-z0-9]+$/i.test(rawName)) { alert("Names must be letters/numbers only."); done(btn, 'Login'); return; }
     const uRef = doc(db, "users", nameKey); const snap = await getDoc(uRef);
     if (document.getElementById('authMode').innerText === "Create Account") {
         if(snap.exists()) { alert("Taken"); done(btn, 'Sign Up'); return; }
@@ -218,10 +212,7 @@ window.openLightbox = (url, isVid) => {
     lb.classList.remove('hidden');
 };
 
-window.closeLightbox = () => {
-    document.getElementById('lightbox').classList.add('hidden');
-    document.getElementById('lightbox-content').innerHTML = "";
-};
+window.closeLightbox = () => { document.getElementById('lightbox').classList.add('hidden'); document.getElementById('lightbox-content').innerHTML = ""; };
 
 async function transmit(content, url = null, isVid = false) {
     let msgID = `msg-${Date.now()}`;
@@ -234,21 +225,40 @@ window.uploadMedia = async (el) => {
     const file = el.files[0]; if(!file) return;
     const btn = document.getElementById('sendBtn');
     const uploadRoom = currentRoom;
-    
     uploadStates[uploadRoom] = true;
     load(btn, ""); 
-    
     const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", UPLOAD_PRESET);
     try {
         const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/upload`, { method: "POST", body: formData });
         const data = await res.json();
         if(data.secure_url) { await transmit(null, data.secure_url, file.type.includes('video')); }
     } catch(e) { alert("Uplink Error"); }
-    
     uploadStates[uploadRoom] = false;
     if(currentRoom === uploadRoom) done(btn, "➤");
     el.value = "";
 };
+
+// --- RESTORED & ADDED INTERACTION LOGIC ---
+function prepareReply(m, cleanText) {
+    const isImg = cleanText.includes('<img');
+    const isVid = cleanText.includes('<video');
+    const mediaSrc = (isImg || isVid) ? cleanText.match(/src="([^"]+)"/)[1] : null;
+    if(isImg) replyToText = "Photo"; else if(isVid) replyToText = "Video"; else replyToText = cleanText.replace(/<[^>]*>/g, '').substring(0,40); 
+    replyToID = m.id; replyToAuthor = m.name; replyToImg = mediaSrc;
+    document.getElementById('replyToName').innerText = (currentRoom === "whispers") ? "ANONYMOUS" : ((m.name === user.name) ? "You" : m.name);
+    document.getElementById('replyContent').innerText = replyToText;
+    document.getElementById('replyMediaPreview').innerHTML = isVid ? `<video src="${mediaSrc}" style="width:35px; height:35px; border-radius:4px; object-fit:cover;" muted playsinline></video>` : (isImg ? `<img src="${mediaSrc}" style="width:35px; height:35px; border-radius:4px; object-fit:cover;">` : "");
+    document.getElementById('replyBar').classList.remove('hidden'); 
+}
+
+// Swipe logic for Reply Bar dismissal
+const rb = document.getElementById('replyBar');
+let rbX = 0;
+rb.addEventListener('touchstart', (e) => rbX = e.touches[0].clientX, {passive:true});
+rb.addEventListener('touchend', (e) => {
+    if(rbX - e.changedTouches[0].clientX > 70) cancelReply();
+    rbX = 0;
+}, {passive:true});
 
 function listen() {
     if(unsub) unsub();
@@ -258,66 +268,29 @@ function listen() {
         container.innerHTML = "";
         snap.forEach(d => {
             const m = d.data(); let cleanText = "";
-            try { cleanText = CryptoJS.AES.decrypt(m.text, SYS_PASS).toString(CryptoJS.enc.Utf8); } catch(e) { cleanText = "[Decryption Error]"; }
-            
-            let timeStr = "";
-            if (m.time) {
-                timeStr = m.time.toDate().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
-            }
-
+            try { cleanText = CryptoJS.AES.decrypt(m.text, SYS_PASS).toString(CryptoJS.enc.Utf8); } catch(e) { cleanText = "[Decryption]"; }
+            let timeStr = m.time ? m.time.toDate().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' }) : "";
             let head = currentRoom === "whispers" ? "ANONYMOUS" : (m.name === user.name ? "Me" : m.name);
             const msgDiv = document.createElement('div'); msgDiv.className = 'msg'; msgDiv.id = m.id;
+            
+            // Laptop Double Click Support
+            msgDiv.ondblclick = () => prepareReply(m, cleanText);
+
             let userReaction = null;
             Object.entries(m.rMap||{}).forEach(([emoji, users]) => { if(users.includes(user.name)) userReaction = emoji; });
-
             let reactionControl = userReaction ? `<div class="react-zone" onclick="addReact('${d.id}', '${userReaction}')"><div class="react-mini-btn">${userReaction} ${m.rMap[userReaction].length}</div></div>` : `<span class="add-react" onclick="toggleReactBar('${d.id}')">⊕</span>`;
-
-            let replyMediaHtml = "";
-            if (m.replyImg) {
-                replyMediaHtml = m.replyText === "Video" ? `<video src="${m.replyImg}" class="reply-thumb" muted playsinline></video>` : `<img src="${m.replyImg}" class="reply-thumb">`;
-            }
-
             let displayReplyAuthor = (currentRoom === "whispers") ? "ANONYMOUS" : (m.replyAuthor === user.name ? "You" : m.replyAuthor);
+            let replyHtml = m.replyID ? `<div class="reply-quote" onclick="scrollToMsg('${m.replyID}')"><div class="reply-quote-content"><span class="reply-quote-user">${displayReplyAuthor}</span><span class="reply-quote-msg">${m.replyText}</span></div>${m.replyImg ? (m.replyText === "Video" ? `<video src="${m.replyImg}" class="reply-thumb" muted playsinline></video>` : `<img src="${m.replyImg}" class="reply-thumb">`) : ""}</div>` : "";
 
-            let replyHtml = m.replyID ? `
-            <div class="reply-quote" onclick="scrollToMsg('${m.replyID}')">
-                <div class="reply-quote-content">
-                    <span class="reply-quote-user">${displayReplyAuthor}</span>
-                    <span class="reply-quote-msg">${m.replyText}</span>
-                </div>
-                ${replyMediaHtml}
-            </div>` : "";
-
-            msgDiv.innerHTML = `
-                <div class="msg-header">${head}</div>
-                ${replyHtml}
-                <div class="msg-body">${cleanText.replace(`@${user.name}`, `<span style="color:var(--accent); font-weight:bold;">@${user.name}</span>`)}</div>
-                <div class="msg-footer">
-                    <div id="react-container-${d.id}">${reactionControl}</div>
-                    <span class="msg-time">${timeStr}</span>
-                </div>
-                <div id="bar-${d.id}" class="react-bar-popup hidden">${REACTIONS.map(r => `<div class="react-btn" onclick="addReact('${d.id}','${r}')">${r}</div>`).join('')}</div>
-            `;
+            msgDiv.innerHTML = `<div class="msg-header">${head}</div>${replyHtml}<div class="msg-body">${cleanText.replace(`@${user.name}`, `<span style="color:var(--accent); font-weight:bold;">@${user.name}</span>`)}</div><div class="msg-footer"><div id="react-container-${d.id}">${reactionControl}</div><span class="msg-time">${timeStr}</span></div><div id="bar-${d.id}" class="react-bar-popup hidden">${REACTIONS.map(r => `<div class="react-btn" onclick="addReact('${d.id}','${r}')">${r}</div>`).join('')}</div>`;
 
             let startX = 0;
-            msgDiv.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, {passive: true});
+            msgDiv.addEventListener('touchstart', (e) => startX = e.touches[0].clientX, {passive: true});
             msgDiv.addEventListener('touchend', (e) => {
-                if (startX === 0) return;
                 const diff = e.changedTouches[0].clientX - startX;
+                if(diff > 70) prepareReply(m, cleanText);
+                else if(diff < -70 && (m.name === user.name || user.admin)) showConfirm("Delete?", () => deleteDoc(doc(db, currentRoom, d.id)));
                 startX = 0;
-                if(diff > 70) { 
-                    const isImg = cleanText.includes('<img');
-                    const isVid = cleanText.includes('<video');
-                    const mediaSrc = (isImg || isVid) ? cleanText.match(/src="([^"]+)"/)[1] : null;
-                    if(isImg) replyToText = "Photo"; else if(isVid) replyToText = "Video"; else replyToText = cleanText.replace(/<[^>]*>/g, '').substring(0,40); 
-                    replyToID = m.id; replyToAuthor = m.name; replyToImg = mediaSrc;
-                    document.getElementById('replyToName').innerText = (currentRoom === "whispers") ? "ANONYMOUS" : ((m.name === user.name) ? "You" : m.name);
-                    document.getElementById('replyContent').innerText = replyToText;
-                    document.getElementById('replyMediaPreview').innerHTML = isVid ? `<video src="${mediaSrc}" style="width:35px; height:35px; border-radius:4px; object-fit:cover;" muted playsinline></video>` : (isImg ? `<img src="${mediaSrc}" style="width:35px; height:35px; border-radius:4px; object-fit:cover;">` : "");
-                    document.getElementById('replyBar').classList.remove('hidden'); 
-                } else if(diff < -70 && (m.name === user.name || user.admin)) {
-                    showConfirm("Delete?", () => deleteDoc(doc(db, currentRoom, d.id)));
-                }
             }, {passive: true});
             container.appendChild(msgDiv);
         });
@@ -329,7 +302,6 @@ window.scrollToMsg = (id) => { const el = document.getElementById(id); if(el) el
 window.jumpToMention = () => { if(mentionQueue.length > 0) { const id = mentionQueue[0]; scrollToMsg(id); viewedMentions.add(id); mentionQueue.shift(); updateAtUI(); } else { toggleAtManual(); } };
 function updateAtUI() { const btn = document.getElementById('atBtn'); const badge = document.getElementById('atCount'); if(mentionQueue.length > 0) { btn.style.color = "var(--accent)"; badge.innerText = mentionQueue.length; badge.classList.remove('hidden'); } else { btn.style.color = "gray"; badge.classList.add('hidden'); } }
 window.toggleReactBar = (id) => document.getElementById(`bar-${id}`).classList.toggle('hidden');
-
 window.addReact = async (id, emoji) => {
     const docRef = doc(db, currentRoom, id); const snap = await getDoc(docRef); let rMap = snap.data().rMap || {};
     let alreadyHas = rMap[emoji]?.includes(user.name);
@@ -337,10 +309,8 @@ window.addReact = async (id, emoji) => {
     if (!alreadyHas) { if (!rMap[emoji]) rMap[emoji] = []; rMap[emoji].push(user.name); }
     await updateDoc(docRef, { rMap }); document.getElementById(`bar-${id}`).classList.add('hidden');
 };
-
 window.openSanctumGate = () => document.getElementById('sanctumGate').classList.remove('hidden');
 window.checkSanctum = (btn) => { load(btn, 'KEY'); if(document.getElementById('sanPass').value === S_C) { document.getElementById('sanctumGate').classList.add('hidden'); document.getElementById('sanPass').value = ""; setTimeout(() => goChat('inner_sanctum'), 300); done(btn, 'Enter'); } else { alert("Denied"); done(btn, 'Enter'); } };
-
 window.openGallery = async () => {
     const snap = await getDocs(collection(db, currentRoom)); const grid = document.getElementById('galleryGrid'); grid.innerHTML = "";
     snap.forEach(d => {
@@ -348,13 +318,11 @@ window.openGallery = async () => {
         const match = txt.match(/src="([^"]+)"/);
         if(match) {
             const isVid = txt.includes('<video');
-            const url = match[1];
-            grid.innerHTML += `<div onclick="openLightbox('${url}', ${isVid})" style="background:#16161f; border-radius:15px; overflow:hidden; border:1px solid var(--border); position:relative;">${isVid ? `<video src="${url}" style="width:100%;height:140px;object-fit:cover" muted playsinline></video>` : `<img src="${url}" style="width:100%;height:140px;object-fit:cover">`}</div>`;
+            grid.innerHTML += `<div onclick="openLightbox('${match[1]}', ${isVid})" style="background:#16161f; border-radius:15px; overflow:hidden; border:1px solid var(--border); position:relative;">${isVid ? `<video src="${match[1]}" style="width:100%;height:140px;object-fit:cover" muted playsinline></video>` : `<img src="${match[1]}" style="width:100%;height:140px;object-fit:cover">`}</div>`;
         }
     });
     document.getElementById('galleryView').classList.remove('hidden');
 };
-
 window.handleAt = (el) => { const lastAt = el.value.lastIndexOf('@'); if (lastAt !== -1) { const matches = allUsers.filter(u => u.toLowerCase().startsWith(el.value.substring(lastAt + 1).toLowerCase()) && u !== user.name); if (matches.length > 0) { document.getElementById('autocomplete').innerHTML = matches.map(m => `<div style="padding:15px; color:var(--accent); font-weight:bold;" onclick="fillAt('${m}')">@${m}</div>`).join(''); document.getElementById('autocomplete').classList.remove('hidden'); return; } } document.getElementById('autocomplete').classList.add('hidden'); };
 window.fillAt = (n) => { const el = document.getElementById('text'); el.value = el.value.substring(0, el.value.lastIndexOf('@')) + '@' + n + ' '; document.getElementById('autocomplete').classList.add('hidden'); el.focus(); };
 window.toggleAtManual = () => { document.getElementById('autocomplete').innerHTML = allUsers.map(m => `<div style="padding:15px; color:var(--accent); font-weight:bold;" onclick="fillAt('${m}')">@${m}</div>`).join(''); document.getElementById('autocomplete').classList.toggle('hidden'); };
@@ -364,17 +332,7 @@ window.openNukeMenu = () => { document.getElementById('modalMsg').innerText = "S
 window.closeModal = () => { document.getElementById('modalOverlay').classList.add('hidden'); document.getElementById('nukeOptions').classList.add('hidden'); document.getElementById('modalConfirm').classList.add('hidden'); };
 window.showConfirm = (msg, onConfirm) => { document.getElementById('modalMsg').innerText = msg; document.getElementById('modalConfirm').classList.remove('hidden'); document.getElementById('modalOverlay').classList.remove('hidden'); document.getElementById('modalConfirm').onclick = () => { onConfirm(); closeModal(); }; };
 window.nukeRoom = (room) => showConfirm(`PURGE ${room.toUpperCase()}?`, async () => { const s = await getDocs(collection(db, room)); s.forEach(d => deleteDoc(doc(db, room, d.id))); });
-
-window.goChat = (r) => { 
-    sanctumArmed = false; currentRoom = r; 
-    document.getElementById('chatTitle').innerText = r === 'messages' ? 'SET 2K26' : r.replace('_',' ').toUpperCase(); 
-    document.getElementById('dashboard').classList.add('hidden'); 
-    document.getElementById('chat').classList.remove('hidden'); 
-    const btn = document.getElementById('sendBtn');
-    if(uploadStates[r]) load(btn, ""); else done(btn, "➤");
-    listen(); 
-};
-
+window.goChat = (r) => { sanctumArmed = false; currentRoom = r; document.getElementById('chatTitle').innerText = r === 'messages' ? 'SET 2K26' : r.replace('_',' ').toUpperCase(); document.getElementById('dashboard').classList.add('hidden'); document.getElementById('chat').classList.remove('hidden'); const btn = document.getElementById('sendBtn'); if(uploadStates[r]) load(btn, ""); else done(btn, "➤"); listen(); };
 window.goBack = () => { if(unsub) unsub(); document.getElementById('chat').classList.add('hidden'); document.getElementById('dashboard').classList.remove('hidden'); document.getElementById('messages').innerHTML = ""; };
 window.cancelReply = () => { replyToText = null; replyToID = null; replyToAuthor = null; replyToImg = null; document.getElementById('replyBar').classList.add('hidden'); document.getElementById('replyMediaPreview').innerHTML = ""; };
 window.closeGallery = () => document.getElementById('galleryView').classList.add('hidden');
